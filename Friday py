@@ -1,0 +1,78 @@
+friday.py
+import datetime
+import os
+import tempfile
+import webbrowser
+
+try:
+    from gtts import gTTS
+    import pygame
+    pygame.mixer.init()
+    VOICE_READY = True
+except Exception:
+    VOICE_READY = False
+
+
+def speak(text):
+    print("Friday:", text)
+    if VOICE_READY:
+        try:
+            tts = gTTS(text=text, lang="en")
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".mp3") as fp:
+                temp_path = fp.name
+            tts.save(temp_path)
+            pygame.mixer.music.load(temp_path)
+            pygame.mixer.music.play()
+            while pygame.mixer.music.get_busy():
+                pygame.time.Clock().tick(10)
+            pygame.mixer.music.unload()
+            os.remove(temp_path)
+        except Exception:
+            pass
+
+
+def greet():
+    hour = datetime.datetime.now().hour
+    if hour < 12:
+        part = "Good morning"
+    elif hour < 18:
+        part = "Good afternoon"
+    else:
+        part = "Good evening"
+    speak(f"{part}, sir. Ready and online.")
+
+
+def run_cmd(text):
+    cmd = text.strip().lower()
+    if cmd in ("exit", "quit", "bye"):
+        speak("Shutting down, sir.")
+        return False
+    if cmd == "time":
+        now = datetime.datetime.now().strftime("%I:%M %p")
+        speak(f"It is {now}, sir.")
+        return True
+    if cmd == "date":
+        today = datetime.datetime.now().strftime("%A, %B %d, %Y")
+        speak(f"Today is {today}, sir.")
+        return True
+    if cmd.startswith("open "):
+        site = text[5:].strip()
+        if site:
+            if not site.startswith("http"):
+                site = "https://" + site
+            speak(f"Opening {site}")
+            webbrowser.open(site)
+        return True
+    speak(f"I heard: {text.strip()}")
+    return True
+
+
+greet()
+while True:
+    try:
+        line = input("You: ")
+        if not run_cmd(line):
+            break
+    except (KeyboardInterrupt, EOFError):
+        speak("Bye, sir.")
+        break
